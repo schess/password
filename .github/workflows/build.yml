@@ -47,7 +47,7 @@ jobs:
           $prev = git tag --sort=-creatordate --merged HEAD |
                   Where-Object { $_ -ne $tag } | Select-Object -First 1
           $range = if ($prev) { "$prev..$tag" } else { $tag }
-          $changes = git log --no-merges --pretty="- %s (%h)" $range
+          $changes = @(git log --no-merges --pretty="- %s (%h)" $range) -join "`n"
 
           $notes = @(
             "## Что нового в $tag",
@@ -84,7 +84,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "gh release create/edit завершился с кодом $LASTEXITCODE" }
           gh release upload $env:TAG PasswordGen-win-x64.zip PasswordGen-portable-win-x64.zip --clobber
           if ($LASTEXITCODE -ne 0) { throw "gh release upload завершился с кодом $LASTEXITCODE" }
-          gh release view $env:TAG
+          # на windows-раннере gh оставил релиз черновиком — публикуем явно и проверяем
+          gh release edit $env:TAG --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw "gh release edit --draft=false завершился с кодом $LASTEXITCODE" }
+          $state = gh release view $env:TAG --json isDraft,assets --jq '{draft: .isDraft, assets: [.assets[].name]}'
+          "итог: $state"
+          if ($LASTEXITCODE -ne 0) { throw "не удалось проверить состояние релиза" }
 
       - uses: actions/upload-artifact@v4
         if: always()
