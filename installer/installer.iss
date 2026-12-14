@@ -1,4 +1,4 @@
-; Установщик PasswordGen для Windows x64.
+﻿; Установщик PasswordGen для Windows x64.
 ; Логика: при каждом запуске проверяем реестр на наличие x64 .NET Desktop Runtime 8.
 ;   есть    -> в Program Files кладём только программу (~1 МБ, каталог dist)
 ;   нет     -> разворачиваем portable-сборку вместе со средой .NET (dist-portable)
@@ -65,6 +65,9 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppName}.exe"; Tasks: d
 Filename: "{app}\{#MyAppName}.exe"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
 [Code]
+; Pascal Script Inno Setup не поддерживает локальные const внутри функций — только глобальные
+const
+  DesktopRuntimeKey = 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App';
 var
   DotNet8Present: Boolean;
 
@@ -73,8 +76,6 @@ var
 // HKLM/HKCU дают 64-битное представление, т.к. установщик работает в 64-битном режиме установки
 // (ArchitecturesInstallIn64BitMode).
 function HasDesktopRuntime8: Boolean;
-const
-  Key = 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App';
 var
   Root, I, J: Integer;
   Names: TArrayOfString;
@@ -85,7 +86,7 @@ begin
   begin
     if I = 0 then begin Root := HKLM; Where := 'HKLM' end
     else begin Root := HKCU; Where := 'HKCU' end;
-    if RegGetSubkeyNames(Root, Key, Names) then
+    if RegGetSubkeyNames(Root, DesktopRuntimeKey, Names) then
       for J := 0 to GetArrayLength(Names) - 1 do
       begin
         V := Names[J];
