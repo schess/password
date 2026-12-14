@@ -121,19 +121,17 @@ begin
   Page := CreateCustomPage(wpWelcome,
     'Способ установки',
     'Установщик сам выбирает, что разворачивать в Program Files.');
-  Label_ := TNewStaticText.Create(Page.Page);
-  Label_.Parent := Page.Page;
+  Label_ := TNewStaticText.Create(Page.Surface);
+  Label_.Parent := Page.Surface;
   Label_.Align := alTop;
   Label_.AutoSize := False;
   Label_.WordWrap := True;
-  Label_.Width := Page.Page.ClientWidth;
-  Label_.Height := Scale96ToHeight(60);
+  Label_.Width := Page.SurfaceWidth;
+  Label_.Height := Scale96ToHeight(48);
   if DotNet8Present then
-    Label_.Caption :=
-      'В системе обнаружен .NET Desktop Runtime 8 — программа установится в лёгком варианте' +
-      #13#10 + 'без копирования среды .NET (несколько мегабайт).'
+    Label_.Caption := 'В системе обнаружен .NET Desktop Runtime 8 — программа установится в лёгком варианте ' +
+                      'без копирования среды .NET (несколько мегабайт).'
   else
-    Label_.Caption :=
-      '.NET Desktop Runtime 8 не обнаружен — программа установится вместе со средой выполнения .NET' +
-      #13#10 + '(около 150 МБ в Program Files). Ничего дополнительно скачивать и ставить не нужно.';
+    Label_.Caption := '.NET Desktop Runtime 8 не обнаружен — программа установится вместе со средой ' +
+                      'выполнения .NET (около 150 МБ в Program Files). Ничего дополнительно скачивать и ставить не нужно.';
 end;
