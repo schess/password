@@ -14,6 +14,8 @@ jobs:
       contents: write   # токен должен уметь создавать релизы
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # полная история и теги — нужны для заметок к релизу
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -37,6 +39,34 @@ jobs:
           Compress-Archive -Path dist\* -DestinationPath PasswordGen-win-x64.zip
           Compress-Archive -Path dist-portable\* -DestinationPath PasswordGen-portable-win-x64.zip
 
+      - name: Release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $prev = git tag --sort=-creatordate --merged HEAD |
+                  Where-Object { $_ -ne $tag } | Select-Object -First 1
+          $range = if ($prev) { "$prev..$tag" } else { $tag }
+          $changes = git log --no-merges --pretty="- %s (%h)" $range
+
+          $notes = @(
+            "## Что нового в $tag",
+            "",
+            $(if ($changes) { $changes } else { "- первый выпуск" }),
+            "",
+            "## О двух архивах в релизе",
+            "",
+            "| Архив | Размер | Когда брать |",
+            "|---|---|---|",
+            "| ``PasswordGen-win-x64.zip`` | ~100 КБ | лёгкая сборка: на ПК должен быть установлен [.NET Desktop Runtime 8](https://dotnet.microsoft.com/download/dotnet/8.0) — сам код весит мало, рантайм общий с системой |",
+            "| ``PasswordGen-portable-win-x64.zip`` | ~64 МБ | portable: работает на любом Windows 10/11 x64 **без установки чего-либо**. Размер большой, потому что внутрь упакован .NET Desktop Runtime с WPF (~150 МБ в развёрнутом виде) — так Windows-приложения на .NET распространяются «из коробки» |",
+            "",
+            "Запуск: распаковать архив в папку и запустить ``PasswordGen.exe``."
+          ) -join "`n"
+
+          Set-Content -Path RELEASE_NOTES.md -Value $notes -Encoding UTF8
+          Get-Content RELEASE_NOTES.md
+
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -44,7 +74,7 @@ jobs:
           files: |
             PasswordGen-win-x64.zip
             PasswordGen-portable-win-x64.zip
-          generate_release_notes: true
+          body_path: RELEASE_NOTES.md
 
       - uses: actions/upload-artifact@v4
         if: always()
