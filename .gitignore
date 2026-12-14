@@ -1,0 +1,24 @@
+## .NET / Visual Studio
+bin/
+obj/
+*.user
+*.suo
+.vs/
+[Bb]uild[Ll]og.*
+*.binlog
+
+## Артефакты сборки
+dist/
+publish/
+*.nupkg
+
+## IDE
+.idea/
+*.DotSettings.user
+
+## ОС
+Thumbs.db
+.DS_Store
+
+## Логи
+*.log
