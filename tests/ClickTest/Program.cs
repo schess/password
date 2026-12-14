@@ -18,6 +18,10 @@ public static class Program
     [STAThread]
     public static int Main()
     {
+        // Отключаем трей/мьютекс в OnStartup: иначе при уже запущенном приложении
+        // проверка единственности вызывает Shutdown() и роняет тест.
+        PasswordGen.App.SuppressStartupForTests = true;
+
         var app = new PasswordGen.App();
         app.InitializeComponent();
 
@@ -27,11 +31,15 @@ public static class Program
         window.Show();
         window.UpdateLayout();
 
+        // Диспетчер берём у окна, а не у Application.Current: тот может стать null,
+        // если приложение решит завершиться.
+        var dispatcher = window.Dispatcher;
+
         int failed = 0;
 
         // 1. Клик по первой строке списка вариантов должен скопировать пароль.
         WinForms.Clipboard.SetText("SEN-1");
-        var batchRow = FindFirstBorderIn(window, "BatchList");
+        var batchRow = FindFirstBorderIn(window, "BatchList", dispatcher);
         if (batchRow == null) { Console.WriteLine("FAIL: строка вариантов не найдена"); return 1; }
         RaiseClick(batchRow);
         string clip1 = WinForms.Clipboard.GetText();
@@ -41,7 +49,7 @@ public static class Program
 
         // 2. Клик по строке истории должен снова положить тот же пароль в буфер.
         WinForms.Clipboard.SetText("SEN-2");
-        var historyRow = FindFirstBorderIn(window, "HistoryList");
+        var historyRow = FindFirstBorderIn(window, "HistoryList", dispatcher);
         if (historyRow == null) { Console.WriteLine("FAIL: строка истории не найдена"); return 1; }
         RaiseClick(historyRow);
         string clip2 = WinForms.Clipboard.GetText();
@@ -66,7 +74,7 @@ public static class Program
         Console.WriteLine($"   handled={args.Handled}");
     }
 
-    private static Border? FindFirstBorderIn(DependencyObject root, string itemsControlName)
+    private static Border? FindFirstBorderIn(DependencyObject root, string itemsControlName, System.Windows.Threading.Dispatcher dispatcher)
     {
         var list = FindByName(root, itemsControlName);
         if (list == null) return null;
@@ -76,7 +84,7 @@ public static class Program
         {
             var border = FindRealizedItemBorder(list);
             if (border != null) return border;
-            Application.Current.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
             (list as ItemsControl)?.UpdateLayout();
         }
         return null;

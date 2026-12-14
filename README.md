@@ -35,21 +35,25 @@
 
 | Путь | Что |
 |---|---|
-| `dist\PasswordGen.exe` | готовое приложение (запускать отсюда) |
+| `C:\Program Files\PasswordGen\PasswordGen.exe` | установленная версия (если ставили установщиком) |
+| `dist\PasswordGen.exe` | локальная сборка из репозитория (запускать отсюда) |
 | `*.cs`, `*.xaml` | исходники |
 | `%APPDATA%\PasswordGen\settings.json` | настройки (без паролей) |
 | `%TEMP%\PasswordGen-error.log` | появляется только при внутренней ошибке |
 
-## Запуск
+## Установка и запуск
 
-В релизах два варианта (скачать: [Releases](https://github.com/schess/password/releases)):
+Скачать: [Releases](https://github.com/schess/password/releases). Три варианта на выбор:
 
-| Архив | Размер | .NET на целевом ПК |
+| Файл | Размер | Как использовать |
 |---|---|---|
-| `PasswordGen-win-x64.zip` | ~100 КБ | нужен .NET Desktop Runtime 8 |
-| `PasswordGen-portable-win-x64.zip` | ~70 МБ | **не нужен ничего** — рантайм внутри |
+| `PasswordGen-Setup-win-x64.exe` | ~65 МБ | **установщик**: при запуске проверяет, установлен ли .NET Desktop Runtime 8 — если да, кладёт в Program Files только программу, если нет — разворачивает её вместе со средой .NET (~150 МБ). Нужны права администратора; создаёт ярлык в «Пуске» и запись для удаления |
+| `PasswordGen-win-x64.zip` | ~100 КБ | лёгкая сборка без установки: нужен .NET Desktop Runtime 8 |
+| `PasswordGen-portable-win-x64.zip` | ~64 МБ | portable без установки: **не нужен ничего**, рантайм внутри |
 
-Автозапуск: `Win+R` → `shell:startup` → создать ярлык для `PasswordGen.exe`.
+Установщик умеет обновляться поверх старой версии (тот же файл — просто запустите снова) и корректно переключать состав файлов, если ..NET-рантайм появился или исчез. Настройки лежат в `%APPDATA%\PasswordGen` и при переустановке/удалении не трогаются.
+
+Автозапуск: переключатель «Автозапуск» в шапке окна (или `Win+R` → `shell:startup` → ярлык для `PasswordGen.exe`).
 
 ## Структура кода
 
@@ -64,7 +68,8 @@ PasswordGen/
 │   ├── Models/                Candidate — вариант пароля в списке
 │   └── Services/              генерация, настройки, буфер, реестр, иконка
 ├── tests/ClickTest/           безоконный тест кликов по строкам (dotnet run)
-└── .github/workflows/         CI: сборка и артефакт на GitHub Actions
+├── installer/installer.iss    скрипт установщика (Inno Setup)
+└── .github/workflows/         CI: сборка, установщик и релизы на GitHub Actions
 ```
 
 ## Сборка
@@ -76,4 +81,6 @@ PasswordGen/
 dotnet build PasswordGen.sln -c Release
 dotnet publish src/PasswordGen/PasswordGen.csproj -c Release -r win-x64 --self-contained false -o dist
 dotnet publish src/PasswordGen/PasswordGen.csproj -c Release -r win-x64 --self-contained true  -o dist-portable
+# установщик (нужен Inno Setup):
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DMyAppVersion=1.0.4 installer\installer.iss
 ```

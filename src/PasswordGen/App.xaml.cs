@@ -11,6 +11,13 @@ public partial class App : System.Windows.Application
 {
     private const string DefaultTip = "PasswordGen — Ctrl+Alt+P";
 
+    /// <summary>
+    /// Тестовый хост (tests/ClickTest) выставляет этот флаг до создания окна:
+    /// тогда OnStartup не поднимает трей, не проверяет мьютекс единственного экземпляра
+    /// и не вызывает Shutdown при занятом мьютексе — окну доступны только ресурсы App.xaml.
+    /// </summary>
+    public static bool SuppressStartupForTests { get; set; }
+
     private static Mutex? _mutex;
     private MainWindow? _main;
     private Forms.NotifyIcon? _tray;
@@ -18,6 +25,12 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (SuppressStartupForTests)
+        {
+            base.OnStartup(e);
+            return;
+        }
+
         // Разрешаем только один экземпляр приложения.
         _mutex = new Mutex(true, @"Local\PasswordGen.SingleInstance", out bool isFirstInstance);
         if (!isFirstInstance)

@@ -39,6 +39,18 @@ jobs:
           Compress-Archive -Path dist\* -DestinationPath PasswordGen-win-x64.zip
           Compress-Archive -Path dist-portable\* -DestinationPath PasswordGen-portable-win-x64.zip
 
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress --limit-output | Out-Null
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup не установился: $iscc" }
+          $ver = '${{ github.ref_name }}' -replace '^v', ''
+          if ($ver -notmatch '^\d+\.\d+') { $ver = '0.0.0' }
+          & $iscc "/DMyAppVersion=$ver" installer\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC завершился с кодом $LASTEXITCODE" }
+          Get-Item .\PasswordGen-Setup-win-x64.exe | Select-Object Name, Length
+
       - name: Release notes
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
@@ -54,14 +66,15 @@ jobs:
             "",
             $(if ($changes) { $changes } else { "- первый выпуск" }),
             "",
-            "## О двух архивах в релизе",
+            "## Файлы релиза",
             "",
-            "| Архив | Размер | Когда брать |",
+            "| Файл | Размер | Что это |",
             "|---|---|---|",
-            "| ``PasswordGen-win-x64.zip`` | ~100 КБ | лёгкая сборка: на ПК должен быть установлен [.NET Desktop Runtime 8](https://dotnet.microsoft.com/download/dotnet/8.0) — сам код весит мало, рантайм общий с системой |",
-            "| ``PasswordGen-portable-win-x64.zip`` | ~64 МБ | portable: работает на любом Windows 10/11 x64 **без установки чего-либо**. Размер большой, потому что внутрь упакован .NET Desktop Runtime с WPF (~150 МБ в развёрнутом виде) — так Windows-приложения на .NET распространяются «из коробки» |",
+            "| ``PasswordGen-Setup-win-x64.exe`` | ~65 МБ | **установщик (рекомендуется)**: проверяет, есть ли в системе .NET Desktop Runtime 8; если есть — кладёт в Program Files только программу, если нет — разворачивает её вместе со средой .NET. Ставит ярлык в «Пуск», добавляет удаление через «Приложения и возможности» |",
+            "| ``PasswordGen-win-x64.zip`` | ~100 КБ | лёгкая сборка без установки: на ПК должен быть установлен [.NET Desktop Runtime 8](https://dotnet.microsoft.com/download/dotnet/8.0) — сам код весит мало, рантайм общий с системой |",
+            "| ``PasswordGen-portable-win-x64.zip`` | ~64 МБ | portable без установки: работает на любом Windows 10/11 x64 **без установки чего-либо**. Размер большой, потому что внутрь упакован .NET Desktop Runtime с WPF (~150 МБ в развёрнутом виде) — так Windows-приложения на .NET распространяются «из коробки» |",
             "",
-            "Запуск: распаковать архив в папку и запустить ``PasswordGen.exe``."
+            "Ручная сборка: распаковать архив в папку и запустить ``PasswordGen.exe``."
           ) -join "`n"
 
           Set-Content -Path RELEASE_NOTES.md -Value $notes -Encoding UTF8
@@ -82,7 +95,7 @@ jobs:
             gh release create $env:TAG --verify-tag --title $env:TAG --notes-file RELEASE_NOTES.md
           }
           if ($LASTEXITCODE -ne 0) { throw "gh release create/edit завершился с кодом $LASTEXITCODE" }
-          gh release upload $env:TAG PasswordGen-win-x64.zip PasswordGen-portable-win-x64.zip --clobber
+          gh release upload $env:TAG PasswordGen-win-x64.zip PasswordGen-portable-win-x64.zip PasswordGen-Setup-win-x64.exe --clobber
           if ($LASTEXITCODE -ne 0) { throw "gh release upload завершился с кодом $LASTEXITCODE" }
           # на windows-раннере gh оставил релиз черновиком — публикуем явно и проверяем
           gh release edit $env:TAG --draft=false --latest
@@ -102,3 +115,9 @@ jobs:
         with:
           name: PasswordGen-portable-win-x64
           path: dist-portable/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PasswordGen-Setup-win-x64
+          path: PasswordGen-Setup-win-x64.exe
