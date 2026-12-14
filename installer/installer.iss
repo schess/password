@@ -65,7 +65,9 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppName}.exe"; Tasks: d
 Filename: "{app}\{#MyAppName}.exe"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
 [Code]
-; Pascal Script Inno Setup не поддерживает локальные const внутри функций — только глобальные
+// Локальные const внутри функций Pascal Script не поддерживает — только глобальные.
+// Внутри [Code] комментарии — только //, { } или /* */ (точка с запятой
+// как комментарий не понимается и ломает разбор секции)
 const
   DesktopRuntimeKey = 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App';
 var
@@ -117,7 +119,11 @@ var
   Label_: TNewStaticText;
 begin
   DotNet8Present := HasDesktopRuntime8;
-  Log('DotNet8Present=' + BoolToStr(DotNet8Present, True));
+  // BoolToStr в Pascal Script Inno Setup нет — логируем явно
+  if DotNet8Present then
+    Log('DotNet8Present=True')
+  else
+    Log('DotNet8Present=False');
 
   Page := CreateCustomPage(wpWelcome,
     'Способ установки',
@@ -128,7 +134,7 @@ begin
   Label_.AutoSize := False;
   Label_.WordWrap := True;
   Label_.Width := Page.SurfaceWidth;
-  Label_.Height := Scale96ToHeight(48);
+  Label_.Height := ScaleY(48);
   if DotNet8Present then
     Label_.Caption := 'В системе обнаружен .NET Desktop Runtime 8 — программа установится в лёгком варианте ' +
                       'без копирования среды .NET (несколько мегабайт).'
