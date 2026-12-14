@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -22,11 +23,12 @@ public partial class MainWindow : Window
     private const int MinPasswordLength = 4;
     private const int MaxPasswordLength = 128;
     private const int BatchSize = 10;
+    private const int HistorySize = 5;
 
     private readonly AppSettings _settings = AppSettingsStore.Settings;
     private readonly ObservableCollection<Candidate> _batch = new();
+    private readonly ObservableCollection<HistoryEntry> _history = new();
 
-    private string _lastCopied = "";
     private bool _ready;
     private bool _suppressStartupEvent;
     private IntPtr _hwnd = IntPtr.Zero;
@@ -40,6 +42,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         BatchList.ItemsSource = _batch;
+        HistoryList.ItemsSource = _history;
 
         ChkDigits.IsChecked = _settings.Digits;
         ChkUpper.IsChecked = _settings.Upper;
@@ -99,7 +102,7 @@ public partial class MainWindow : Window
         if (_batch.Count > 0) Copy(_batch[0]);
     }
 
-    /// <summary>Копирует вариант в буфер и запоминает его как единственный «скопированный».</summary>
+    /// <summary>Копирует вариант в буфер и добавляет его в историю копирований.</summary>
     private void Copy(Candidate candidate)
     {
         ClipboardUtil.SetText(candidate.Value);
@@ -107,10 +110,23 @@ public partial class MainWindow : Window
         foreach (var item in _batch)
             item.Copied = ReferenceEquals(item, candidate);
 
-        _lastCopied = candidate.Value;
-        CopiedText.Text = _lastCopied;
-        CopiedText.Foreground = (Brush)FindResource("AccentBrush");
+        AddHistory(candidate.Value);
         ShowStatus("Скопировано ✓");
+    }
+
+    /// <summary>Ставит пароль наверх истории; в памяти держим последние HistorySize записей.</summary>
+    private void AddHistory(string value)
+    {
+        var existing = _history.FirstOrDefault(h => h.Value == value);
+        if (existing != null) _history.Remove(existing);
+
+        _history.Insert(0, new HistoryEntry(value));
+        while (_history.Count > HistorySize) _history.RemoveAt(_history.Count - 1);
+
+        for (int i = 0; i < _history.Count; i++)
+            _history[i].Newest = i == 0;
+
+        UpdateHistoryHint();
     }
 
     // ---------- Окно: показать / спрятать ----------
@@ -144,16 +160,24 @@ public partial class MainWindow : Window
         }
     }
 
-    private void CopiedBox_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        if (_lastCopied.Length == 0) return;
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Hide();
 
-        ClipboardUtil.SetText(_lastCopied);
-        ShowStatus("Скопировано ✓");
+    private void HistoryRow_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: HistoryEntry entry })
+        {
+            e.Handled = true;
+            ClipboardUtil.SetText(entry.Value);
+            AddHistory(entry.Value);
+            ShowStatus("Скопировано ✓");
+        }
     }
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => Hide();
+    private void ClearHistory_Click(object sender, RoutedEventArgs e)
+    {
+        _history.Clear();
+        UpdateHistoryHint();
+    }
 
     private void StartupToggle_Changed(object sender, RoutedEventArgs e)
     {
@@ -308,6 +332,11 @@ public partial class MainWindow : Window
                 : "Выберите хотя бы один набор символов";
         }
         EmptyListText.Visibility = _batch.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateHistoryHint()
+    {
+        EmptyHistoryText.Visibility = _history.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ShowStatus(string message)

@@ -39,19 +39,72 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Последний скопированный пароль -->
-            <Border x:Name="CopiedBox" CornerRadius="10" Padding="12,9"
+            <!-- История скопированных паролей (последние 5) -->
+            <Grid Margin="0,0,0,0">
+                <TextBlock Text="История копирования · 5" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                <Button Content="Очистить" Style="{StaticResource TinyButton}"
+                        HorizontalAlignment="Right" Click="ClearHistory_Click"/>
+            </Grid>
+            <Border Margin="0,6,0,0" CornerRadius="10" Padding="8,6"
                     Background="{StaticResource SurfaceBrush}"
-                    BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
-                    Cursor="Hand" MouseLeftButtonDown="CopiedBox_MouseLeftButtonDown"
-                    ToolTip="Нажмите, чтобы скопировать снова">
+                    BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="скопированный пароль" FontSize="10"
-                               Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"/>
-                    <TextBlock x:Name="CopiedText" Text="—" TextWrapping="Wrap"
-                               TextAlignment="Center" Margin="0,3,0,0" FontSize="17"
-                               FontFamily="Cascadia Mono, Consolas, Courier New"
-                               Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock x:Name="EmptyHistoryText" Text="Скопируйте пароль — он появится здесь"
+                               Foreground="{StaticResource MutedBrush}" FontSize="11"
+                               HorizontalAlignment="Center" Margin="0,6"/>
+                    <ItemsControl x:Name="HistoryList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="8,5" Margin="0,1" CornerRadius="6" Cursor="Hand"
+                                        MouseLeftButtonUp="HistoryRow_Click"
+                                        ToolTip="Нажмите, чтобы скопировать снова">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+                                                </Trigger>
+                                                <DataTrigger Binding="{Binding Newest}" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource AccentTintBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <TextBlock Text="{Binding Value}" FontSize="12"
+                                                   FontFamily="Cascadia Mono, Consolas, Courier New"
+                                                   TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Newest}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="· последний ✓" FontSize="9"
+                                                   Foreground="{StaticResource AccentTextBrush}"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Newest}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </Border>
 
