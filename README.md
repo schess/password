@@ -42,13 +42,14 @@
 
 ## Запуск
 
-```
-dist\PasswordGen.exe
-```
+В релизах два варианта (скачать: [Releases](https://github.com/schess/password/releases)):
 
-Требуется .NET Desktop Runtime 8 (уже установлен на этом ПК вместе с SDK).
+| Архив | Размер | .NET на целевом ПК |
+|---|---|---|
+| `PasswordGen-win-x64.zip` | ~100 КБ | нужен .NET Desktop Runtime 8 |
+| `PasswordGen-portable-win-x64.zip` | ~70 МБ | **не нужен ничего** — рантайм внутри |
 
-Автозапуск: `Win+R` → `shell:startup` → создать ярлык для `dist\PasswordGen.exe`.
+Автозапуск: `Win+R` → `shell:startup` → создать ярлык для `PasswordGen.exe`.
 
 ## Структура кода
 
@@ -69,8 +70,10 @@ PasswordGen/
 ## Сборка
 
 ```powershell
-.\build.ps1                                   # соберёт и выложит в dist\
+.\build.ps1              # соберёт и выложит в dist\
+.\build.ps1 -Portable    # плюс portable (self-contained) в dist-portable\
 # или вручную:
 dotnet build PasswordGen.sln -c Release
 dotnet publish src/PasswordGen/PasswordGen.csproj -c Release -r win-x64 --self-contained false -o dist
+dotnet publish src/PasswordGen/PasswordGen.csproj -c Release -r win-x64 --self-contained true  -o dist-portable
 ```

@@ -9,6 +9,7 @@ obj/
 
 ## Артефакты сборки
 dist/
+dist-portable/
 publish/
 *.nupkg
 
