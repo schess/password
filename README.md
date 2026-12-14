@@ -62,6 +62,7 @@ PasswordGen/
 │   ├── MainWindow.xaml(.cs)   интерфейс, копирование, горячая клавиша
 │   ├── Models/                Candidate — вариант пароля в списке
 │   └── Services/              генерация, настройки, буфер, реестр, иконка
+├── tests/ClickTest/           безоконный тест кликов по строкам (dotnet run)
 └── .github/workflows/         CI: сборка и артефакт на GitHub Actions
 ```
 

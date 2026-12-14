@@ -22,6 +22,9 @@ jobs:
       - name: Build
         run: dotnet build PasswordGen.sln -c Release
 
+      - name: Click tests
+        run: dotnet run --project tests/ClickTest -c Release
+
       - name: Publish
         run: dotnet publish src/PasswordGen/PasswordGen.csproj -c Release -r win-x64 --self-contained false -o dist
 
